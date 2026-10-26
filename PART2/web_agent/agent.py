@@ -14,7 +14,7 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 tool = TavilySearch(max_results=3)
 tools = [tool]
 
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6-luna")
 llm_with_tools = llm.bind_tools(tools)
 
 class State(BaseModel):
@@ -27,6 +27,23 @@ def chatbot(state: State):
     return {"messages" : [response]}
 
 
+def get_last_message(state: Any):
+    """
+    State 객체, dict, 메시지 리스트 중 어떤 형태로 들어와도 마지막 메시지를 꺼냄
+    """
+    if isinstance(state, list):
+        messages = state
+    elif isinstance(state, State):
+        messages = state.messages
+    else:
+        messages = state.get("messages", [])
+
+    if not messages:
+        raise ValueError(f"ERROR: 입력에 메시지가 없습니다. 상태: {state}")
+
+    return messages[-1]
+
+
 class BasicToolNode:
     """
         마지막 AIMessage에서 요청된 도구를 실행하는 노드
@@ -35,17 +52,8 @@ class BasicToolNode:
         self.tools_by_name = {tool.name : tool for tool in tools}
 
     def __call__(self, inputs: Any):
-        if isinstance(inputs, State):
-            messages = inputs.messages
-        else:
-            messages = inputs.get("messages", [])
+        message = get_last_message(inputs)
 
-        if messages:
-            message = messages[-1]
-        else:
-            raise ValueError("ERROR: 입력에 메시지가 없습니다")
-
-        
         outputs = []
         for tool_call in message.tool_calls:
             tool_result = self.tools_by_name[tool_call["name"]].invoke(
@@ -60,7 +68,7 @@ class BasicToolNode:
                 )
             )
 
-            return {"messages" :outputs}
+        return {"messages" :outputs}
 
 tool_node = BasicToolNode(tools=[tool])
 graph_builder.add_node("chatbot", chatbot)
@@ -73,17 +81,7 @@ def route_tools(
     마지막 메시지에 도구 호출이 있는 경우, ToolNode로 라우팅하고 그렇지 않으면 END로 라우팅
     """
 
-    if isinstance(state, list):
-        ai_message = state[-1]
-    elif isinstance(state, State):
-        if messages := state.messages:
-            ai_message = messages[-1]
-        else:
-            raise ValueError(f"ERROR: 입력에 메시지가 없습니다. 상태: {state}")
-    elif messages := state.get("messages", []):
-        ai_message = messages[-1]
-    else:
-        raise ValueError(f"ERROR: 입력에 메시지가 없습니다. 상태: {state}")
+    ai_message = get_last_message(state)
 
     if hasattr(ai_message, "tool_calls") and len(ai_message.tool_calls) > 0 :
         return "tools"

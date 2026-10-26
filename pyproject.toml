@@ -1,0 +1,18 @@
+[project]
+name = "langgraph-intro"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "KIMHEESU", email = "hs.kim@aifrica.co.kr" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.4.7",
+    "langchain-openai>=1.7.2",
+    "langchain-tavily>=0.2.18",
+    "langgraph>=1.2.17",
+    "langgraph-cli[inmem]>=0.4.38",
+    "python-dotenv>=1.2.4",
+]
+
