@@ -3,11 +3,11 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 
-from tools import python_exec_tool
+from tools import python_exec_tool, file_write_tool
 
 load_dotenv()
 
-tools = [python_exec_tool]
+tools = [python_exec_tool, file_write_tool]
 
 llm = ChatOpenAI(model="gpt-5.4-mini")
 graph = create_agent(llm, tools)
